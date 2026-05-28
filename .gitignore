@@ -1,0 +1,5 @@
+node_modules/
+beers.db
+.env
+.DS_Store
+.gemini/

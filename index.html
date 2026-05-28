@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroBrew – Das Alkoholfrei-Verzeichnis</title>
+  <meta name="description" content="Entdecke, bewerte und kommentiere die besten alkoholfreien Biere. ZeroBrew ist dein persönliches Verzeichnis für Biere ohne Alkohol." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── HEADER ── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo-block">
+        <span class="logo-icon">🍺</span>
+        <div>
+          <h1 class="logo-title">ZeroBrew</h1>
+          <p class="logo-sub">Das Alkoholfrei-Verzeichnis</p>
+        </div>
+      </div>
+      <div class="header-controls">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="search" id="search-input" placeholder="Bier suchen…" autocomplete="off" />
+        </div>
+        <select id="sort-select" title="Sortierung">
+          <option value="rating-desc">★ Höchste zuerst</option>
+          <option value="rating-asc">★ Niedrigste zuerst</option>
+          <option value="name-asc">A – Z</option>
+          <option value="name-desc">Z – A</option>
+        </select>
+        <button id="btn-add" class="btn-primary" title="Neues Bier hinzufügen">
+          <span>＋</span> Bier hinzufügen
+        </button>
+      </div>
+    </div>
+    <div class="header-stats" id="header-stats">
+      <!-- filled by JS -->
+    </div>
+  </header>
+
+  <!-- ── MAIN CONTENT ── -->
+  <main>
+    <section id="beer-grid" class="beer-grid" aria-label="Bier-Übersicht">
+      <!-- filled by JS -->
+    </section>
+    <div id="empty-state" class="empty-state" hidden>
+      <div class="empty-icon">🍺</div>
+      <h2>Noch kein Bier gefunden</h2>
+      <p>Füge dein erstes alkoholfreies Bier hinzu oder ändere deine Suche.</p>
+      <button class="btn-primary" onclick="openAddDialog()">＋ Erstes Bier hinzufügen</button>
+    </div>
+  </main>
+
+  <!-- ── ADD / EDIT DIALOG ── -->
+  <dialog id="beer-dialog" class="beer-dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="dialog-inner">
+      <button class="dialog-close" id="btn-close-dialog" aria-label="Schließen">✕</button>
+      <h2 class="dialog-title" id="dialog-title">Neues Bier eintragen</h2>
+
+      <form id="beer-form" novalidate>
+        <input type="hidden" id="edit-id" />
+
+        <div class="form-row two-col">
+          <div class="form-group">
+            <label for="field-name">Biernahme *</label>
+            <input type="text" id="field-name" placeholder="z.B. Clausthaler Original" required maxlength="80" />
+          </div>
+          <div class="form-group">
+            <label for="field-brewery">Brauerei *</label>
+            <input type="text" id="field-brewery" placeholder="z.B. Binding Brauerei" required maxlength="80" />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div class="form-group">
+            <label for="field-type">Bierstil</label>
+            <select id="field-type">
+              <option value="Helles">Helles</option>
+              <option value="Hefeweizen">Hefeweizen</option>
+              <option value="Pilsner">Pilsner</option>
+              <option value="IPA">IPA</option>
+              <option value="Radler">Radler</option>
+              <option value="Dunkel">Dunkel</option>
+              <option value="Lager">Lager</option>
+              <option value="Kellerbier">Kellerbier</option>
+              <option value="Sonstiges">Sonstiges</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Bewertung *</label>
+            <div class="star-picker" id="star-picker" role="radiogroup" aria-label="Sternebewertung">
+              <button type="button" class="star" data-val="1" aria-label="1 Stern">★</button>
+              <button type="button" class="star" data-val="2" aria-label="2 Sterne">★</button>
+              <button type="button" class="star" data-val="3" aria-label="3 Sterne">★</button>
+              <button type="button" class="star" data-val="4" aria-label="4 Sterne">★</button>
+              <button type="button" class="star" data-val="5" aria-label="5 Sterne">★</button>
+            </div>
+            <input type="hidden" id="field-rating" value="0" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="field-comment">Kommentar</label>
+          <textarea id="field-comment" rows="3" placeholder="Wie schmeckt es? Besonderheiten?…" maxlength="500"></textarea>
+          <span class="char-count" id="char-count">0 / 500</span>
+        </div>
+
+        <div class="form-group image-group">
+          <label>Bild</label>
+          <div class="image-input-wrap">
+            <div class="image-preview-box" id="image-preview-box">
+              <span class="image-placeholder-icon">📸</span>
+              <span class="image-placeholder-text">Kein Bild gewählt</span>
+            </div>
+            <div class="image-input-options">
+              <label class="btn-secondary upload-btn" for="field-image-file">
+                📁 Bild hochladen
+              </label>
+              <input type="file" id="field-image-file" accept="image/*" style="display:none" />
+              <span class="or-divider">oder</span>
+              <input type="url" id="field-image-url" placeholder="Bild-URL einfügen…" />
+              <button type="button" class="btn-secondary" id="btn-url-preview">Vorschau</button>
+            </div>
+          </div>
+          <input type="hidden" id="field-image" />
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn-ghost" id="btn-cancel-dialog">Abbrechen</button>
+          <button type="submit" class="btn-primary" id="btn-save">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- ── DELETE CONFIRM DIALOG ── -->
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="dialog-inner confirm-inner">
+      <div class="confirm-icon">🗑️</div>
+      <h2 class="dialog-title" id="confirm-title">Bier löschen?</h2>
+      <p id="confirm-text">Dieses Bier wird unwiderruflich gelöscht.</p>
+      <div class="dialog-actions">
+        <button class="btn-ghost" id="btn-confirm-cancel">Abbrechen</button>
+        <button class="btn-danger" id="btn-confirm-delete">Löschen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ── TOAST ── -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
