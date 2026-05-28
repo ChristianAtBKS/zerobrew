@@ -1,5 +1,5 @@
 /* =====================================================
-   ZeroBrew – App Logic (API/Cloud Enabled)
+   ZeroBrew – App Logic (API/Cloud & 3D Carousel)
    ===================================================== */
 
 'use strict';
@@ -16,6 +16,7 @@ let state = {
   pendingDeleteId: null,
   editingId: null,
   selectedRating: 0,
+  activeIndex: 0, // Carousel active card index
 };
 
 function uid() {
@@ -70,11 +71,13 @@ function getSortedFiltered() {
 }
 
 /* ────────────────────────────────────────────────────
-   3. RENDER
+   3. RENDER & CAROUSEL ENGINE
    ──────────────────────────────────────────────────── */
-const beerGrid    = document.getElementById('beer-grid');
+const beerTrack   = document.getElementById('beer-track');
 const emptyState  = document.getElementById('empty-state');
 const headerStats = document.getElementById('header-stats');
+const btnPrev     = document.getElementById('btn-carousel-prev');
+const btnNext     = document.getElementById('btn-carousel-next');
 
 function render() {
   const list = getSortedFiltered();
@@ -84,20 +87,27 @@ function render() {
 
   // Empty state
   if (list.length === 0) {
-    beerGrid.innerHTML = '';
+    beerTrack.innerHTML = '';
     emptyState.hidden = false;
+    btnPrev.style.display = 'none';
+    btnNext.style.display = 'none';
     return;
   }
   emptyState.hidden = true;
+  btnPrev.style.display = 'inline-flex';
+  btnNext.style.display = 'inline-flex';
 
   // Use a document fragment for performance
   const frag = document.createDocumentFragment();
   list.forEach((beer, idx) => {
-    frag.appendChild(createCard(beer, idx + 1));
+    frag.appendChild(createCard(beer, idx));
   });
 
-  beerGrid.innerHTML = '';
-  beerGrid.appendChild(frag);
+  beerTrack.innerHTML = '';
+  beerTrack.appendChild(frag);
+
+  // Initialize/Update Carousel positioning
+  setTimeout(updateCarousel, 50); // Timeout allows browser layout calculation
 }
 
 function renderStats() {
@@ -113,18 +123,18 @@ function renderStats() {
   `;
 }
 
-function createCard(beer, rank) {
+function createCard(beer, index) {
   const el = document.createElement('article');
   el.className = 'beer-card';
   el.dataset.id = beer.id;
-
-  // Animation delay staggered
-  el.style.animationDelay = `${(rank - 1) * 0.05}s`;
+  el.dataset.index = index;
 
   // Rank badge
+  const rank = index + 1;
   let rankClass = rank <= 3 ? 'top-3' : '';
   if (rank === 1) rankClass = 'rank-1';
   const rankLabel = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+  
   el.innerHTML = `
     <div class="rank-badge ${rankClass}" aria-label="Rang ${rank}">${rankLabel}</div>
 
@@ -153,15 +163,24 @@ function createCard(beer, rank) {
       }
 
       <div class="card-actions">
-        <button class="card-action-btn edit-btn" id="edit-btn-${beer.id}" onclick="openEditDialog('${beer.id}')">
+        <button class="card-action-btn edit-btn" id="edit-btn-${beer.id}" onclick="event.stopPropagation(); openEditDialog('${beer.id}')">
           ✏️ Bearbeiten
         </button>
-        <button class="card-action-btn delete-btn" id="delete-btn-${beer.id}" onclick="confirmDelete('${beer.id}')">
+        <button class="card-action-btn delete-btn" id="delete-btn-${beer.id}" onclick="event.stopPropagation(); confirmDelete('${beer.id}')">
           🗑️ Löschen
         </button>
       </div>
     </div>
   `;
+
+  // Make clicking on inactive card focus it
+  el.addEventListener('click', () => {
+    if (index !== state.activeIndex) {
+      state.activeIndex = index;
+      updateCarousel();
+    }
+  });
+
   return el;
 }
 
@@ -176,7 +195,64 @@ function esc(str) {
 }
 
 /* ────────────────────────────────────────────────────
-   4. ADD / EDIT DIALOG
+   4. CAROUSEL CORE CALCULATIONS
+   ──────────────────────────────────────────────────── */
+function updateCarousel() {
+  const cards = document.querySelectorAll('.beer-card');
+  const viewport = document.querySelector('.carousel-viewport');
+  if (cards.length === 0 || !beerTrack || !viewport) return;
+
+  // Bound index validation
+  if (state.activeIndex >= cards.length) state.activeIndex = cards.length - 1;
+  if (state.activeIndex < 0) state.activeIndex = 0;
+
+  // Toggle active classes
+  cards.forEach((card, idx) => {
+    card.classList.remove('active');
+    if (idx === state.activeIndex) {
+      card.classList.add('active');
+    }
+  });
+
+  // Calculate sliding offsets
+  const activeCard = cards[state.activeIndex];
+  const viewportWidth = viewport.offsetWidth;
+  const cardWidth = activeCard.offsetWidth;
+  const cardOffsetLeft = activeCard.offsetLeft;
+
+  // Center Math: translate amount = (viewport width / 2) - (card offset + card width / 2)
+  const translateAmount = (viewportWidth / 2) - (cardOffsetLeft + cardWidth / 2);
+  beerTrack.style.transform = `translateX(${translateAmount}px)`;
+
+  // Toggle nav buttons visibility/active state glow
+  btnPrev.style.opacity = state.activeIndex === 0 ? '0.3' : '1';
+  btnPrev.style.pointerEvents = state.activeIndex === 0 ? 'none' : 'auto';
+  
+  btnNext.style.opacity = state.activeIndex === cards.length - 1 ? '0.3' : '1';
+  btnNext.style.pointerEvents = state.activeIndex === cards.length - 1 ? 'none' : 'auto';
+}
+
+// Navigation arrow listeners
+btnPrev.addEventListener('click', () => {
+  if (state.activeIndex > 0) {
+    state.activeIndex--;
+    updateCarousel();
+  }
+});
+
+btnNext.addEventListener('click', () => {
+  const cardsCount = document.querySelectorAll('.beer-card').length;
+  if (state.activeIndex < cardsCount - 1) {
+    state.activeIndex++;
+    updateCarousel();
+  }
+});
+
+// Auto adjust carousel centering on window resize
+window.addEventListener('resize', updateCarousel);
+
+/* ────────────────────────────────────────────────────
+   5. ADD / EDIT DIALOG
    ──────────────────────────────────────────────────── */
 const beerDialog    = document.getElementById('beer-dialog');
 const beerForm      = document.getElementById('beer-form');
@@ -356,6 +432,9 @@ beerForm.addEventListener('submit', async e => {
       });
       if (!res.ok) throw new Error('Erstellung fehlgeschlagen');
       showToast('🍺 Neues Bier hinzugefügt!');
+      
+      // Auto-slide to the newly created beer at the very front
+      state.activeIndex = 0;
     }
 
     beerDialog.close();
@@ -367,7 +446,7 @@ beerForm.addEventListener('submit', async e => {
 });
 
 /* ────────────────────────────────────────────────────
-   5. DELETE DIALOG
+   6. DELETE DIALOG
    ──────────────────────────────────────────────────── */
 const confirmDialog = document.getElementById('confirm-dialog');
 const confirmText   = document.getElementById('confirm-text');
@@ -391,6 +470,9 @@ btnConfirmDelete.addEventListener('click', async () => {
     });
     if (!res.ok) throw new Error('Löschen fehlgeschlagen');
     showToast('🗑️ Bier gelöscht.');
+    
+    // Shift focus back one card to prevent empty focus states
+    if (state.activeIndex > 0) state.activeIndex--;
   } catch (err) {
     console.error('Fehler beim Löschen:', err);
     showToast('❌ Löschen fehlgeschlagen.');
@@ -408,7 +490,7 @@ btnConfirmCancel.addEventListener('click', () => {
 confirmDialog.addEventListener('click', e => { if (e.target === confirmDialog) confirmDialog.close(); });
 
 /* ────────────────────────────────────────────────────
-   6. SEARCH & SORT
+   7. SEARCH & SORT
    ──────────────────────────────────────────────────── */
 const searchInput = document.getElementById('search-input');
 const sortSelect  = document.getElementById('sort-select');
@@ -418,22 +500,24 @@ searchInput.addEventListener('input', () => {
   clearTimeout(searchTimeout);
   searchTimeout = setTimeout(() => {
     state.query = searchInput.value;
+    state.activeIndex = 0; // Focus first result matching search
     render();
   }, 220);
 });
 
 sortSelect.addEventListener('change', () => {
   state.sort = sortSelect.value;
+  state.activeIndex = 0; // Reset index to top rated
   render();
 });
 
 /* ────────────────────────────────────────────────────
-   7. HEADER BUTTON
+   8. HEADER BUTTON
    ──────────────────────────────────────────────────── */
 document.getElementById('btn-add').addEventListener('click', openAddDialog);
 
 /* ────────────────────────────────────────────────────
-   8. IMAGE COMPRESSION UTILITY
+   9. IMAGE COMPRESSION UTILITY
    ──────────────────────────────────────────────────── */
 function compressImage(file, maxWidth = 900, quality = 0.75) {
   return new Promise((resolve, reject) => {
@@ -464,7 +548,7 @@ function compressImage(file, maxWidth = 900, quality = 0.75) {
 }
 
 /* ────────────────────────────────────────────────────
-   9. TOAST NOTIFICATION
+   10. TOAST NOTIFICATION
    ──────────────────────────────────────────────────── */
 const toastEl = document.getElementById('toast');
 let toastTimer;
@@ -481,7 +565,7 @@ function showToast(msg) {
 }
 
 /* ────────────────────────────────────────────────────
-   10. KEYBOARD SHORTCUTS
+   11. KEYBOARD SHORTCUTS
    ──────────────────────────────────────────────────── */
 document.addEventListener('keydown', e => {
   // Ctrl+N / Cmd+N → open add dialog
@@ -489,9 +573,24 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     openAddDialog();
   }
+  
+  // Left/Right arrows navigate carousel
+  if (!beerDialog.open && !confirmDialog.open && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+    if (e.key === 'ArrowLeft' && state.activeIndex > 0) {
+      state.activeIndex--;
+      updateCarousel();
+    }
+    if (e.key === 'ArrowRight') {
+      const cardsCount = document.querySelectorAll('.beer-card').length;
+      if (state.activeIndex < cardsCount - 1) {
+        state.activeIndex++;
+        updateCarousel();
+      }
+    }
+  }
 });
 
 /* ────────────────────────────────────────────────────
-   11. INIT
+   12. INIT
    ──────────────────────────────────────────────────── */
 fetchBeers();

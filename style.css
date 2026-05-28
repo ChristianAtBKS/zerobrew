@@ -284,77 +284,113 @@ body {
 .stat-item { display: flex; align-items: center; gap: 6px; }
 .stat-val { color: var(--text-amber); font-weight: 600; font-family: 'Outfit', sans-serif; }
 
-/* ── MAIN / GRID ── */
+/* ── CAROUSEL LAYOUT ── */
 main {
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 40px 0 80px;
+  overflow: hidden;
+  position: relative;
+}
+
+.carousel-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   max-width: 1400px;
   margin: 0 auto;
-  padding: 36px 28px 80px;
+  padding: 0 80px;
 }
 
-.beer-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 24px;
+.carousel-viewport {
+  width: 100%;
+  overflow: visible; /* Allows side cards to peek through beautifully */
+  padding: 24px 0;
 }
 
-/* ── BEER CARD ── */
+.beer-track {
+  display: flex;
+  gap: 32px;
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+  will-change: transform;
+  /* Centering math handled dynamically in JS */
+}
+
+/* ── BEER CARD (CAROUSEL SPECIFIC) ── */
 .beer-card {
+  flex: 0 0 min(460px, 80vw);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   overflow: hidden;
-  transition: transform var(--transition-mid), box-shadow var(--transition-mid), border-color var(--transition-mid);
   position: relative;
-  animation: fadeUp 0.4s ease both;
-  cursor: default;
+  cursor: pointer;
+  
+  /* Initial scaled-down faded state */
+  transform: scale(0.86);
+  opacity: 0.35;
+  filter: blur(2px) grayscale(30%);
+  pointer-events: none;
+  
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1),
+              opacity 0.5s ease,
+              filter 0.5s ease,
+              border-color var(--transition-mid),
+              box-shadow var(--transition-mid);
 }
-.beer-card:hover {
-  transform: translateY(-5px);
+
+/* Active Highlight state */
+.beer-card.active {
+  transform: scale(1.03);
+  opacity: 1;
+  filter: none;
+  pointer-events: auto;
+  border-color: rgba(255, 196, 61, 0.25);
   box-shadow: var(--shadow-card), var(--shadow-glow);
-  border-color: rgba(255, 196, 61, 0.15);
-}
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
+  z-index: 10;
 }
 
 /* Rank badge */
 .rank-badge {
   position: absolute;
-  top: 14px;
-  left: 14px;
-  width: 34px;
-  height: 34px;
+  top: 18px;
+  left: 18px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: var(--bg-void);
+  background: rgba(12, 12, 14, 0.85);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--border-mid);
   font-family: 'Outfit', sans-serif;
   font-weight: 800;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2;
+  transition: border-color var(--transition-fast);
 }
-.rank-badge.top-3 {
+.beer-card.active .rank-badge.top-3 {
   border-color: var(--gold-mid);
   color: var(--text-amber);
-  background: rgba(255, 196, 61, 0.08);
+  background: rgba(255, 196, 61, 0.15);
 }
-.rank-badge.rank-1 {
-  background: linear-gradient(135deg, rgba(255,196,61,0.2), rgba(255,149,0,0.1));
+.beer-card.active .rank-badge.rank-1 {
+  background: linear-gradient(135deg, rgba(255,196,61,0.35), rgba(255,149,0,0.25));
   border-color: var(--gold-glow);
   color: var(--gold-glow);
-  font-size: 1rem;
+  font-size: 1.05rem;
 }
 
-/* Card Image */
+/* Card Image (Taller & Epic focus) */
 .card-img-wrap {
   position: relative;
-  height: 220px;
+  height: 440px; /* Epic focal height requested by user */
   overflow: hidden;
-  background: linear-gradient(160deg, #1e1e28 0%, #13131a 100%);
+  background: linear-gradient(160deg, #181820 0%, #0e0e12 100%);
 }
 .card-img {
   width: 100%;
@@ -362,7 +398,9 @@ main {
   object-fit: cover;
   transition: transform var(--transition-slow);
 }
-.beer-card:hover .card-img { transform: scale(1.04); }
+.beer-card.active:hover .card-img {
+  transform: scale(1.03);
+}
 
 .card-img-placeholder {
   width: 100%;
@@ -373,115 +411,165 @@ main {
   justify-content: center;
   gap: 8px;
   color: var(--text-muted);
-  font-size: 3rem;
+  font-size: 4rem;
 }
-.card-img-placeholder span { font-size: 0.75rem; font-family: 'Plus Jakarta Sans', sans-serif; }
+.card-img-placeholder span { font-size: 0.85rem; font-family: 'Plus Jakarta Sans', sans-serif; }
 
 /* Style badge */
 .style-badge {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  background: rgba(10,10,14,0.75);
+  top: 18px;
+  right: 18px;
+  background: rgba(10,10,14,0.8);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-mid);
   border-radius: var(--radius-pill);
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-size: 0.72rem;
+  font-weight: 700;
   color: var(--text-secondary);
-  padding: 4px 10px;
-  letter-spacing: 0.06em;
+  padding: 5px 12px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   z-index: 2;
 }
 
 /* Card Body */
 .card-body {
-  padding: 20px;
+  padding: 24px;
 }
 .card-name {
   font-family: 'Outfit', sans-serif;
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: 1.35rem;
+  font-weight: 800;
   color: var(--text-primary);
-  line-height: 1.2;
-  margin-bottom: 4px;
+  line-height: 1.25;
+  margin-bottom: 6px;
 }
 .card-brewery {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  margin-bottom: 14px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
   letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Stars Display */
 .stars-display {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-bottom: 12px;
+  gap: 3px;
+  margin-bottom: 16px;
 }
 .stars-display .s {
-  font-size: 1.1rem;
+  font-size: 1.3rem;
   color: var(--star-empty);
   transition: color var(--transition-fast);
 }
-.stars-display .s.filled { color: var(--star-filled); text-shadow: 0 0 8px rgba(255, 196, 61, 0.6); }
+.stars-display .s.filled { color: var(--star-filled); text-shadow: 0 0 10px rgba(255, 196, 61, 0.7); }
 .rating-num {
   font-family: 'Outfit', sans-serif;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--text-amber);
-  margin-left: 8px;
+  margin-left: 10px;
 }
 
 /* Comment */
 .card-comment {
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   color: var(--text-secondary);
-  line-height: 1.55;
+  line-height: 1.6;
   font-style: italic;
-  padding: 12px 14px;
-  background: rgba(255,255,255,0.025);
-  border-left: 2px solid rgba(255, 196, 61, 0.25);
+  padding: 14px 18px;
+  background: rgba(255, 255, 255, 0.02);
+  border-left: 3px solid rgba(255, 196, 61, 0.35);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  margin-bottom: 18px;
+  margin-bottom: 24px;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 .card-no-comment {
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   color: var(--text-muted);
   font-style: italic;
-  margin-bottom: 18px;
+  margin-bottom: 24px;
 }
 
-/* Card actions */
+/* Card Actions (Hover-Only for Active Card) */
 .card-actions {
   display: flex;
-  gap: 8px;
+  gap: 10px;
+  
+  /* Hidden by default */
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+
+/* Reveal ONLY on hover over the active card */
+.beer-card.active:hover .card-actions {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
 .card-action-btn {
   flex: 1;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 10px 16px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-mid);
-  background: transparent;
-  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text-secondary);
   cursor: pointer;
   transition: all var(--transition-fast);
 }
 .card-action-btn:hover { border-color: var(--border-active); color: var(--text-primary); background: var(--gold-soft); }
 .card-action-btn.delete-btn:hover { border-color: rgba(229,62,62,0.5); color: #fc8181; background: rgba(229,62,62,0.08); }
+
+/* ── CAROUSEL NAVIGATION BUTTONS ── */
+.carousel-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 15;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(23, 23, 28, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-mid);
+  color: var(--text-primary);
+  font-size: 1.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  user-select: none;
+}
+.carousel-nav-btn:hover {
+  border-color: var(--border-active);
+  background: rgba(255, 196, 61, 0.1);
+  color: var(--text-amber);
+  box-shadow: 0 0 16px rgba(255,196,61,0.25);
+}
+.carousel-nav-btn:active { transform: translateY(-50%) scale(0.95); }
+.carousel-nav-btn.prev { left: 16px; }
+.carousel-nav-btn.next { right: 16px; }
 
 /* ── DIALOG ── */
 dialog {
