@@ -21,7 +21,7 @@ app.use((req, res, next) => {
   res.setHeader('Expires', '0');
   next();
 });
-app.use(express.static(path.join(__dirname), { maxAge: 0 });
+app.use(express.static(path.join(__dirname), { maxAge: 0 }));
 
 /* ────────────────────────────────────────────────────
    API ENDPOINTS
